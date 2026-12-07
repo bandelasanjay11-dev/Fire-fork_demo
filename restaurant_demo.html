@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Fire & Fork — Restaurant Demo</title>
+<style>
+:root{--bg:#0c0b0a;--panel:#191715;--line:#302b26;--orange:#ff6b16;--gold:#ffc247;--muted:#b9b1a8;--green:#25b889}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:#fff;font:16px system-ui,-apple-system,Segoe UI,sans-serif}
+header{padding:22px 18px;background:linear-gradient(120deg,#24140d,#100e0c);border-bottom:1px solid var(--line);position:sticky;top:0;z-index:2}
+.brand{font-family:Georgia,serif;font-size:25px;font-weight:bold;letter-spacing:.5px}.brand span{color:var(--orange)}
+.sub{color:var(--gold);font:italic 13px Georgia;margin-top:5px}
+nav{display:flex;gap:9px;margin-top:18px;overflow:auto}button{border:1px solid var(--line);background:#201d19;color:white;padding:11px 15px;border-radius:24px;font-weight:650;white-space:nowrap}
+button.active,.primary{background:linear-gradient(90deg,#ff9d00,#f45112);border:0;color:#17100a}
+main{max-width:760px;margin:auto;padding:18px}.intro{padding:20px 4px 12px}.intro h1{font-size:26px;margin:0 0 7px}.muted{color:var(--muted)}
+.section{display:flex;justify-content:space-between;align-items:center;margin:22px 0 12px}
+.grid{display:grid;grid-template-columns:1fr;gap:12px}.item{background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:16px;display:flex;gap:14px;align-items:center}
+.food{width:76px;height:76px;border-radius:14px;background:linear-gradient(135deg,#5a2a12,#e56a19);display:grid;place-items:center;font-size:32px;flex-shrink:0}
+.item h3{margin:0 0 5px;font-size:17px}.item p{margin:0;color:var(--muted);font-size:13px}.price{color:var(--gold);font-weight:800;margin-top:8px}.item button{margin-left:auto}
+.cart{position:fixed;bottom:14px;left:50%;transform:translateX(-50%);width:min(92%,520px);padding:14px 18px;border-radius:16px;background:#f45b12;color:white;border:0;box-shadow:0 8px 28px #0009;display:flex;justify-content:space-between;align-items:center}
+footer{text-align:center;color:var(--muted);padding:35px 18px 100px;font-size:13px}
+#admin{display:none}#admin.show{display:block}.stats{display:grid;grid-template-columns:1fr 1fr;gap:10px}.stat{background:var(--panel);border:1px solid var(--line);border-radius:15px;padding:16px}.stat b{display:block;font-size:24px;margin-top:8px;color:var(--gold)}
+.order{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:14px;margin-top:12px}
+@media(min-width:600px){.grid{grid-template-columns:1fr 1fr}.item{align-items:flex-start}.food{width:88px;height:88px}}
+</style></head>
+<body>
+<header><div class="brand">FIRE <span>& FORK</span></div><div class="sub">Fresh food • Made with care • Demo restaurant</div>
+<nav><button class="active" onclick="showMenu(this)">Menu</button><button onclick="filter('All',this)">All items</button><button onclick="filter('Veg',this)">Veg</button><button onclick="filter('Non-Veg',this)">Non-veg</button><button onclick="showAdmin(this)">Owner dashboard</button></nav></header>
+<main id="menu">
+<div class="intro"><h1>Our Digital Menu</h1><div class="muted">Scan the restaurant QR code, explore the menu and place an order.</div></div>
+<div class="section"><b>Popular dishes</b><span class="muted">Demo prices in USD</span></div>
+<div class="grid" id="items"></div>
+</main>
+<main id="admin">
+<div class="intro"><h1>Owner Dashboard</h1><div class="muted">Sample order and sales overview</div></div>
+<div class="stats"><div class="stat">Today's sales<b id="sales">$0.00</b></div><div class="stat">Orders<b id="orders">0</b></div><div class="stat">Menu items<b>6</b></div><div class="stat">Status<b style="color:var(--green)">Online</b></div></div>
+<div class="section"><b>Incoming orders</b><span class="muted">Live demo</span></div><div id="orderlist" class="muted">No orders yet. Place an order from the menu to see it here.</div>
+</main>
+<footer>FIRE & FORK • 123 Main Street, Your City • (555) 010-2020<br>This is a demo website. Replace the sample name, menu, prices and contact details for each client.</footer>
+<button class="cart" onclick="checkout()"><span>View order</span><b id="cartcount">0 items · $0.00</b></button>
+<script>
+const dishes=[
+{name:"Classic Veg Burger",desc:"Grilled patty, lettuce, tomato and house sauce.",price:9.99,type:"Veg",emoji:"🍔"},
+{name:"Margherita Pizza",desc:"Tomato, mozzarella and fresh basil.",price:13.50,type:"Veg",emoji:"🍕"},
+{name:"Garden Salad",desc:"Fresh greens, cucumber and citrus dressing.",price:8.25,type:"Veg",emoji:"🥗"},
+{name:"Grilled Chicken Bowl",desc:"Seasoned chicken, rice and house vegetables.",price:14.99,type:"Non-Veg",emoji:"🍗"},
+{name:"Chicken Wings",desc:"Crispy wings tossed in a signature sauce.",price:12.00,type:"Non-Veg",emoji:"🍗"},
+{name:"Chocolate Brownie",desc:"Warm chocolate brownie.",price:6.50,type:"Veg",emoji:"🍫"}];
+let cart=[],allOrders=[];
+function money(n){return '$'+n.toFixed(2)}
+function render(list=dishes){document.getElementById('items').innerHTML=list.map((d,i)=>`<article class="item"><div class="food">${d.emoji}</div><div style="flex:1"><h3>${d.name}</h3><p>${d.desc}</p><div class="price">${money(d.price)}</div></div><button class="primary" onclick="add('${d.name}')">+ Add</button></article>`).join('')}
+function add(name){cart.push(dishes.find(d=>d.name===name));updateCart()}
+function updateCart(){let total=cart.reduce((s,d)=>s+d.price,0);document.getElementById('cartcount').textContent=cart.length+' items · '+money(total)}
+function filter(type,btn){document.querySelectorAll('nav button').forEach(b=>b.classList.remove('active'));btn.classList.add('active');render(type==='All'?dishes:dishes.filter(d=>d.type===type));document.getElementById('menu').style.display='block';document.getElementById('admin').classList.remove('show')}
+function showMenu(btn){document.querySelectorAll('nav button').forEach(b=>b.classList.remove('active'));btn.classList.add('active');document.getElementById('menu').style.display='block';document.getElementById('admin').classList.remove('show')}
+function showAdmin(btn){document.querySelectorAll('nav button').forEach(b=>b.classList.remove('active'));btn.classList.add('active');document.getElementById('menu').style.display='none';document.getElementById('admin').classList.add('show')}
+function checkout(){if(!cart.length){alert('Your order is empty. Add a dish first.');return}let total=cart.reduce((s,d)=>s+d.price,0);let names=cart.map(d=>d.name).join(', ');if(confirm('Demo order:\\n'+names+'\\nTotal: '+money(total)+'\\nPlace this sample order?')){allOrders.push({names,total});document.getElementById('orders').textContent=allOrders.length;document.getElementById('sales').textContent=money(allOrders.reduce((s,o)=>s+o.total,0));document.getElementById('orderlist').innerHTML=allOrders.map((o,i)=>`<div class="order"><b>Order #${i+1}</b><p>${o.names}</p><b>${money(o.total)}</b> · <span style="color:var(--green)">Received</span></div>`).join('');cart=[];updateCart();alert('Sample order received. Open Owner dashboard to view it.')}}
+render();updateCart();
+</script></body></html>
